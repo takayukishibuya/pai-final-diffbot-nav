@@ -12,6 +12,7 @@ No change to the simulation, the trained policy or the evaluation numbers.
 - English README, comments and figures; demo GIF; architecture notes in `docs/`
 - Second evaluation set reported in the README (seeds 0 to 299)
 - MIT license
+- Notes on theory and design decisions, with confidence intervals for the reported rates
 
 ## 1.0.0
 

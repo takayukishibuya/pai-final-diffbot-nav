@@ -59,6 +59,15 @@ flowchart LR
 
 The exact layout of the observation, the step info and the evaluation output is in [docs/architecture.md](docs/architecture.md).
 
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/theory.md](docs/theory.md) | Differential-drive kinematics, why the potential field gets stuck, the reward as a potential difference, confidence intervals for the results |
+| [docs/design_notes.md](docs/design_notes.md) | Why the environment is built this way, the caster bug, and how the second evaluation set came about |
+| [docs/architecture.md](docs/architecture.md) | Modules and the exact layout of the observation, action, reward and results file |
+| [docs/references.md](docs/references.md) | Background reading |
+
 ## Quick start
 
 Python 3.10 or later; no GPU needed.
@@ -111,7 +120,7 @@ src/diffbot_nav/
 scripts/                train, evaluate, make_gif, make_video, check_env
 examples/               quickstart, custom controller
 tests/                  pytest suite, one file per module
-docs/                   architecture notes, demo GIF
+docs/                   theory, design notes, architecture, references
 models/best/            trained policy
 results/                evaluation output
 ```
