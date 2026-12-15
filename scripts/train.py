@@ -1,8 +1,8 @@
-"""PPO で差動二輪ロボットのナビゲーション方策を学習する
+"""Train the navigation policy with PPO.
 
-例:  python train.py --steps 1500000 --envs 8
-出力: models/ppo_diffbot.zip (最終), models/best/best_model.zip (評価成功率が最良),
-      logs/ (学習曲線用の Monitor CSV, 評価ログ)
+Example:  python scripts/train.py --steps 1500000 --envs 8
+Outputs:  models/ppo_diffbot.zip (final), models/best/best_model.zip (best evaluation
+          success rate), logs/ (Monitor CSVs for the learning curve, evaluation logs)
 """
 import argparse
 import os
@@ -14,7 +14,7 @@ from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
-from diffbot_nav.env import DiffBotNavEnv
+from diffbot_nav import DiffBotNavEnv
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
     ap.add_argument("--steps", type=int, default=1_500_000)
     ap.add_argument("--envs", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--dummy", action="store_true", help="サブプロセスを使わない (デバッグ用)")
+    ap.add_argument("--dummy", action="store_true", help="run the environments in one process (debugging)")
     args = ap.parse_args()
 
     os.makedirs("models", exist_ok=True)

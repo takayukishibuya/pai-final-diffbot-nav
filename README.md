@@ -1,83 +1,135 @@
-# AIで自律走行する差動二輪ロボット — 強化学習による障害物回避ナビゲーション
+<p align="center">
+  <img src="docs/logo.svg" alt="diffbot-nav" width="560">
+</p>
 
-Physical AI 応用1講座 最終課題の提出コードです。
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/simulator-MuJoCo-orange.svg" alt="MuJoCo">
+  <img src="https://img.shields.io/badge/code%20style-ruff-black.svg" alt="ruff">
+</p>
 
-差動二輪ロボットを物理シミュレータ **MuJoCo** 上に作り，**強化学習 (PPO)** で学習したニューラルネットワークに，
-距離センサ (LiDAR 相当) の値とゴール方向だけから速度指令 (`cmd_vel` 相当の並進速度 v・角速度 ω) を出させます。
-障害物の数・形・配置が毎回ランダムに変わるアリーナで，ぶつからずにゴールへ向かいます。
+A differential-drive robot learns to reach goals among random obstacles, using only 16 range readings and the goal direction. The robot and arena are simulated in MuJoCo, and the policy is trained with PPO in about six minutes on a laptop CPU.
 
-## サンプルからの発展
+![The trained policy driving to successive goals; red beams are range readings that hit an obstacle](docs/demo.gif)
 
-最終課題サンプル「ROS2 と Gazebo の連携によるロボット操作」(差動二輪ロボットを SDF で作り，キーボード → teleop ノード → `/cmd_vel` → Gazebo で動かす) をベースにしています。
+## Results
 
-| | サンプル | 本作品 |
-|---|---|---|
-| ロボット | 差動二輪 + キャスター (SDF) | 差動二輪 + キャスター 2 個 (MJCF) |
-| 指令 | `/cmd_vel` (v, ω) | 同じく (v, ω) を左右の車輪速度に変換 |
-| 誰が指令を決めるか | 人 (キーボード) | **AI (PPO で学習したニューラルネット)** |
-| センサ | なし | 距離センサ 16 本 (全周, 最大 2 m) |
-| 環境 | 平らな地面 | 5 m 四方のアリーナ + ランダムな障害物 4〜10 個 |
-| 評価 | 動けば OK | ルールベースと同じ 300 配置で比較し到達率を定量評価 |
+Both controllers were run on the same 300 random layouts (4 to 10 obstacles), none of which were seen during training.
 
-## 仕組み
-
-- **観測 (21 次元)**: 距離センサ 16 本 / ゴールまでの距離 / ゴール方位の sin・cos / 現在の並進速度・角速度
-- **行動 (2 次元)**: 並進速度指令 v (前進 最大 0.5 m/s, 後退 最大 0.15 m/s)，角速度指令 ω (最大 2 rad/s)。
-  差動二輪の運動学 `ω_L = (v − ω·d/2)/r, ω_R = (v + ω·d/2)/r` で車輪の目標角速度に変換し，速度制御アクチュエータで駆動
-- **報酬**: ゴールに近づいた距離 × 8 / 時間ペナルティ −0.005 / 障害物に 0.25 m 以内へ近づくと小さなペナルティ / 衝突で −10 (終了) / 到達で +10 (終了)
-- **学習**: Stable-Baselines3 の PPO (方策・価値ネットとも 256×256 の全結合)，8 環境並列，約 150 万ステップ。ノート PC (Apple Silicon) の CPU のみで約 6 分
-- **比較対象**: ポテンシャル法 (ゴールへの引力 + 近い障害物からの斥力) によるルールベース制御
-
-## ファイル構成
-
-```
-diffbot_nav/
-  env.py          ロボットとアリーナのモデル (MJCF を Python で生成), Gymnasium 環境
-  controllers.py  ルールベース制御器 / 学習済み PPO 制御器
-check_env.py      動作確認 (前進・旋回・センサ・描画)
-train.py          PPO の学習
-evaluate.py       ルールベースと AI を同じ 300 配置で比較, 学習曲線の作図
-make_video.py     提出用デモ動画 (約 2 分, 等速) の生成
-models/           学習済みモデル (best/best_model.zip を評価・動画に使用)
-results/          評価結果 (eval_summary.md, comparison.png, learning_curve.png)
-setup.sh          仮想環境の作成とライブラリのインストール
-run_all.sh        動作確認 → 学習 → 評価 → 動画生成 を一括実行
-```
-
-## 動かし方
-
-Python 3.11〜3.13 推奨 (macOS / Linux / Windows で動作。GPU 不要)。
-
-```bash
-bash setup.sh                 # .venv を作ってライブラリを入れ, 動作確認
-bash run_all.sh               # 学習 → 評価 → 動画生成
-```
-
-学習済みモデルだけで試す場合:
-
-```bash
-source .venv/bin/activate
-python evaluate.py --model models/best/best_model.zip --episodes 300
-python make_video.py --model models/best/best_model.zip
-```
-
-## 結果
-
-学習に使っていない 300 通りのランダムな配置で，同じスタート・ゴールから走らせた結果:
-
-| 制御器 | ゴール到達率 | 衝突率 | 時間切れ | 到達時の平均所要時間 | 到達時の平均経路長 |
+| Controller | Success | Collision | Timeout | Mean time (success) | Mean path (success) |
 |---|---|---|---|---|---|
-| ルールベース (ポテンシャル法) | 89.7% | 0.0% | 10.3% | 5.9 s | 2.51 m |
-| **AI (強化学習 PPO)** | **99.7%** | 0.3% | 0.0% | 5.3 s | 2.53 m |
+| Rule-based (potential field) | 89.7% | 0.0% | 10.3% | 5.9 s | 2.51 m |
+| **PPO policy** | **99.7%** | 0.3% | 0.0% | 5.3 s | 2.53 m |
 
-- ルールベースの失敗はすべて，障害物の手前で引力と斥力が釣り合って止まる「局所解」による時間切れ。障害物が多いほど到達率が下がる (4〜6 個: 93.5% → 9〜10 個: 86.2%)
-- AI は障害物の数によらずほぼ 100% 到達。一方で 300 回中 1 回衝突した
+- Every failure of the potential-field baseline is a timeout: attraction and repulsion cancel in front of an obstacle and the robot stops. Its success rate falls from 93.5% with 4 to 6 obstacles to 86.2% with 9 to 10.
+- The PPO policy stays near 100% regardless of obstacle count, but it collided once in 300 episodes, which the baseline never did.
+- The collision rate above is optimistic. On a second set of 300 layouts (seeds 0 to 299) the policy reached the goal in 295 and collided in 5, while the baseline reached it in 279 and timed out in 21. Pooled over all 600 layouts: 99.0% success and 1.0% collisions for PPO, 91.3% success and no collisions for the baseline.
 
-![評価結果](results/comparison.png)
-![学習曲線](results/learning_curve.png)
+![Outcome breakdown and success rate by obstacle count](results/comparison.png)
+![Learning curve](results/learning_curve.png)
 
-デモ動画: (YouTube の URL)
+### Limitations
 
-## 使用ライブラリ
+- The learned policy trades safety for success: it never gets stuck, but it does occasionally hit an obstacle, and nothing in the system prevents that.
+- The policy was trained once, with a single random seed, so run-to-run variance is not measured.
+- The baseline was not tuned extensively; a better hand-designed planner would narrow the gap.
+- Everything is in simulation, with noiseless range sensors and static obstacles.
 
-MuJoCo, Gymnasium, Stable-Baselines3, PyTorch, NumPy, OpenCV, Pillow, Matplotlib, imageio
+## How it works
+
+```mermaid
+flowchart LR
+    O[Observation<br/>16 ranges, goal, velocity] --> C[Controller<br/>PPO policy or potential field]
+    C -->|"v, w"| K[Differential-drive<br/>kinematics]
+    K -->|wheel speeds| M[MuJoCo]
+    M --> O
+```
+
+| | |
+|---|---|
+| Robot | Two driven wheels and two casters, built as an MJCF model; wheels are velocity-controlled |
+| Observation (21) | 16 range readings over 360° (max 2 m), goal distance, sin and cos of goal bearing, current linear and angular velocity |
+| Action (2) | Linear velocity `v` (up to 0.5 m/s forward, 0.15 m/s reverse) and angular velocity `w` (up to 2 rad/s), the same interface as a ROS `cmd_vel` message |
+| Kinematics | `w_L = (v - w d / 2) / r`, `w_R = (v + w d / 2) / r` |
+| Reward | 8 × progress towards the goal, −0.005 per step, a small penalty within 0.25 m of an obstacle, −10 on collision, +10 at the goal |
+| Arena | 5 m × 5 m with walls; 4 to 10 obstacles of random shape, position and orientation at every reset |
+| Training | Stable-Baselines3 PPO, 256 × 256 MLP for policy and value, 8 parallel environments, 1.5 M steps |
+| Baseline | Potential field: unit attraction to the goal plus repulsion from range readings closer than 0.7 m |
+
+The exact layout of the observation, the step info and the evaluation output is in [docs/architecture.md](docs/architecture.md).
+
+## Quick start
+
+Python 3.10 or later; no GPU needed.
+
+```bash
+git clone https://github.com/takayukishibuya/pai-final-diffbot-nav.git
+cd pai-final-diffbot-nav
+bash setup.sh                 # creates .venv, installs the package and runs a sanity check
+source .venv/bin/activate
+```
+
+Evaluate the bundled policy, or retrain from scratch:
+
+```bash
+python scripts/evaluate.py --episodes 300     # writes results/
+python scripts/train.py --steps 1500000       # about 6 min on an Apple Silicon laptop
+python scripts/make_gif.py                    # re-renders docs/demo.gif
+```
+
+Use the environment in your own code:
+
+```python
+from diffbot_nav import DiffBotNavEnv, PPOController
+
+env = DiffBotNavEnv()
+policy = PPOController("models/best/best_model.zip")
+obs, _ = env.reset(seed=2)
+done = False
+while not done:
+    obs, reward, terminated, truncated, info = env.step(policy(obs))
+    done = terminated or truncated
+print(info["is_success"])   # True
+```
+
+A controller is any object with a `name`, a `reset()` method and a `__call__(obs)` that returns `(v, w)`. [examples/custom_controller.py](examples/custom_controller.py) writes one in ten lines and scores it on the same layouts as the bundled controllers.
+
+## Repository layout
+
+```
+src/diffbot_nav/
+  constants.py          geometry, limits, timing, observation layout
+  model.py              MJCF model of the arena, obstacles and robot
+  env.py                Gymnasium environment
+  controllers/
+    base.py             Controller protocol
+    potential_field.py  hand-designed baseline
+    ppo.py              trained policy wrapper
+  evaluation.py         fixed-layout evaluation, EpisodeResult, summaries
+  plotting.py           result figures
+scripts/                train, evaluate, make_gif, make_video, check_env
+examples/               quickstart, custom controller
+tests/                  pytest suite, one file per module
+docs/                   architecture notes, demo GIF
+models/best/            trained policy
+results/                evaluation output
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+pytest
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## Background
+
+This started as the final project of a Physical AI course, extending a sample in which a differential-drive robot was teleoperated from the keyboard through `/cmd_vel`. Here the keyboard is replaced by a learned policy, and the result is measured against a hand-designed controller. The state submitted for the course is tagged [`v1.0-submission`](https://github.com/takayukishibuya/pai-final-diffbot-nav/tree/v1.0-submission).
+
+## License
+
+MIT. Built on [MuJoCo](https://mujoco.org), [Gymnasium](https://gymnasium.farama.org) and [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3).

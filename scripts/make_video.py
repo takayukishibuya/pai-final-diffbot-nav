@@ -1,6 +1,7 @@
 """提出用デモ動画 (約2分, 1280x720, 等速) を生成する
 
-例:  python make_video.py --model models/best/best_model.zip
+例:  python scripts/make_video.py --model models/best/best_model.zip
+(This script renders the Japanese-captioned demo video submitted for the course; run it from the repository root.)
 出力: video/pai_final_demo.mp4
 
 構成:
@@ -24,8 +25,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from diffbot_nav.controllers import PPOController, RuleBasedController
-from diffbot_nav.env import (ARENA, BODY_R, CTRL_DT, GOAL_R, N_RAYS, OBSTACLE_SHAPES, RAY_R0, SUBSTEPS,
-                             V_MAX, W_MAX, DiffBotNavEnv)
+from diffbot_nav.constants import (ARENA, BODY_R, CTRL_DT, GOAL_R, N_RAYS, OBSTACLE_SHAPES, RAY_R0, SUBSTEPS,
+                                   V_MAX, W_MAX)
+from diffbot_nav.env import DiffBotNavEnv
 
 W, H = 1280, 720
 FPS = 20

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 1) 仮想環境を作ってライブラリを入れ, 動作確認する  (5分程度)
+# Create a virtual environment, install the package with all extras and run the sanity check (about 5 min).
 set -eo pipefail
 export PYTHONUNBUFFERED=1
 cd "$(dirname "$0")"
@@ -9,5 +9,5 @@ echo "using $PY ($($PY --version))"
 [ -d .venv ] || "$PY" -m venv .venv
 source .venv/bin/activate
 python -m pip install -U pip
-python -m pip install -r requirements.txt
-python check_env.py 2>&1 | tee logs/check_env.txt
+python -m pip install -e ".[dev]"
+python scripts/check_env.py 2>&1 | tee logs/check_env.txt

@@ -1,7 +1,12 @@
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 logs/
 video/
 models/ppo_diffbot.zip
 .DS_Store
+*.mp4
+_refactor/

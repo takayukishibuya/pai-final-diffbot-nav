@@ -1,4 +1,4 @@
-| 制御器 | 到達率 | 衝突率 | 時間切れ | 到達時の平均所要時間 | 到達時の平均経路長 |
+| Controller | Success | Collision | Timeout | Mean time (success) | Mean path (success) |
 |---|---|---|---|---|---|
-| ルールベース (ポテンシャル法) | 89.7% | 0.0% | 10.3% | 5.9 s | 2.51 m |
-| AI (強化学習 PPO) | 99.7% | 0.3% | 0.0% | 5.3 s | 2.53 m |
+| Rule-based (potential field) | 89.7% | 0.0% | 10.3% | 5.9 s | 2.51 m |
+| PPO policy | 99.7% | 0.3% | 0.0% | 5.3 s | 2.53 m |
